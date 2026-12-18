@@ -154,6 +154,10 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:1px;border-rad
 .days span{font-size:12px;font-weight:800;padding:2px 9px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-variant-numeric:tabular-nums}
 .days span.td{background:var(--gold);border-color:var(--gold)}
 
+.d .o{display:flex;align-items:center;justify-content:center;gap:4px}
+.d .lo{display:inline-flex;align-items:center;justify-content:center;width:22px;height:18px;border-radius:4px;background:#fff;flex:none}
+.d.a .lo{box-shadow:0 0 0 1px var(--line)}
+.d .lo img{max-width:19px;max-height:15px;width:auto;height:auto;object-fit:contain}
 /* 하단 */
 .ft{flex:none;background:var(--card);border-top:1px solid var(--line);padding:8px 14px;font-size:12px;color:var(--sub);display:flex;align-items:center;gap:10px}
 .ft .msg{min-width:0;word-break:keep-all}
@@ -186,7 +190,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:1px;border-rad
  .cal{gap:3px}
  .d{height:50px;padding:2px 3px;border-radius:7px}
  .d .o{top:19px;font-size:13px}
- .d .p,.d .tg{display:none}
+ .d .p,.d .tg,.d .lo{display:none}
  .d .x{font-size:9px;bottom:5px}
  .gr{padding:8px 10px;gap:7px}.gr .dt{width:58px}
  .vd{padding-left:12px}
@@ -337,7 +341,7 @@ function viewCal(){
   for(let d=1;d<=nd;d++){
    const s=ms+String(d).padStart(2,'0'),g=BY[s],su=wd(s)===0?' su':'',td=s===TODAY?' today':'';
    let b;
-   if(g){b=el('button','d '+(g.home?'h':'a')+su+td+(sel===s?' sel':''),'<span class="n">'+d+'</span><span class="tg">'+(g.home?'홈':'원정')+'</span><span class="o">'+g.opp+'</span><span class="p">'+g.park+'</span>');
+   if(g){b=el('button','d '+(g.home?'h':'a')+su+td+(sel===s?' sel':''),'<span class="n">'+d+'</span><span class="tg">'+(g.home?'홈':'원정')+'</span><span class="o">'+(EMBSRC[g.opp]?'<span class="lo"><img src="'+EMBSRC[g.opp]+'" alt=""></span>':'')+g.opp+'</span><span class="p">'+g.park+'</span>');
     b.type='button';b.setAttribute('aria-label',labL(s)+' '+(g.home?'홈':'원정')+' '+g.opp+' '+g.park);b.onclick=()=>{sel=sel===s?null:s;show('cal')}}
    else{const x=BRK.has(s)?'올스타':s<OPEN?'':s>LAST?'':'';b=el('div','d'+(BRK.has(s)?' b':'')+su+td,'<span class="n">'+d+'</span>'+(x?'<span class="x">'+x+'</span>':''))}
    cal.append(b);
