@@ -135,6 +135,25 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:1px;border-rad
 .pick button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 3px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-weight:800;font-size:12.5px}
 .pick .emb{width:40px;height:30px}.pick .emb img{max-width:40px;max-height:30px}
 
+
+/* 리그 전체(팀 파라미터 없음) */
+.back{flex:none;font-size:12px;font-weight:800;color:#fff;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:2px 9px 2px 6px;display:inline-flex;align-items:center;gap:2px}
+.back svg{width:13px;height:13px}
+.sh{display:flex;align-items:baseline;gap:8px;margin:2px 2px 8px;flex-wrap:wrap}
+.sh b{font-size:19px;font-weight:900;color:var(--c);letter-spacing:-.4px;font-variant-numeric:tabular-nums}
+.sh span{font-size:12.5px;font-weight:700;color:var(--sub)}
+.sh em{font-style:normal;font-size:11px;font-weight:900;color:#1d2133;background:var(--gold);border-radius:4px;padding:1px 6px}
+.mg2{display:flex;align-items:center;gap:8px;padding:11px 12px;border-top:1px solid var(--line)}
+.box>.mg2:first-child{border-top:0}
+.mg2 .tm{flex:1;display:flex;align-items:center;gap:6px;font-weight:900;font-size:14.5px;min-width:0}
+.mg2 .tm.r{justify-content:flex-end}
+.mg2 .tm small{font-size:10.5px;font-weight:800;color:var(--sub)}
+.mg2 .vs{flex:none;font-size:11px;font-weight:900;color:var(--sub)}
+.mg2 .pk{flex:none;width:44px;text-align:right;font-size:12px;color:var(--sub);font-weight:700}
+.days{display:flex;gap:5px;margin:0 2px 8px;flex-wrap:wrap}
+.days span{font-size:12px;font-weight:800;padding:2px 9px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-variant-numeric:tabular-nums}
+.days span.td{background:var(--gold);border-color:var(--gold)}
+
 /* 하단 */
 .ft{flex:none;background:var(--card);border-top:1px solid var(--line);padding:8px 14px;font-size:12px;color:var(--sub);display:flex;align-items:center;gap:10px}
 .ft .msg{min-width:0;word-break:keep-all}
@@ -174,6 +193,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:1px;border-rad
  .bar{width:56px}
  .pick{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
  .ft .asof{display:none}
+ .mg2{padding:10px 9px;gap:6px}.mg2 .tm{font-size:13.5px}.mg2 .tm .emb{width:24px;height:20px}.mg2 .tm .emb img{max-width:24px;max-height:20px}.mg2 .pk{width:36px}
 }
 </style>
 <script>
@@ -367,11 +387,70 @@ function viewVs(){
  return p;
 }
 
-/* ---------- 팀 선택(파라미터 없을 때) ---------- */
-function viewPick(){
- const p=el('div','pin');p.append(el('p','lead','팀을 골라 주세요. 게시글 iframe 주소에 <b>?team=doosan</b>처럼 넣으면 이 화면 없이 바로 열려요.'));
- const g=el('div','pick');TEAMS.forEach(t=>{const b=el('button',null,emb(t)+t);b.type='button';b.onclick=()=>start(t);g.append(b)});p.append(g);return p;
+/* ---------- 리그 전체 보기(team 파라미터 없음) ---------- */
+const LEAGUE=!T;
+/* 시리즈: 같은 대진이 이어지는 날짜 묶음 */
+const SERIES=(()=>{const by={};SCHED.games.forEach(g=>(by[g[0]]=by[g[0]]||[]).push(g));
+ const out=[];Object.keys(by).sort().forEach(d=>{const gs=by[d],k=gs.map(g=>g[2]+'-'+g[3]).sort().join('|'),p=out[out.length-1];
+  if(p&&p.k===k&&dayDiffRaw(p.dates[p.dates.length-1],d)<=2)p.dates.push(d);else out.push({k,dates:[d],games:gs})});return out})();
+let si=0;
+function curSeries(){const i=SERIES.findIndex(s=>s.dates[s.dates.length-1]>=TODAY);return i<0?SERIES.length-1:i}
+function goSer(step){const i=si+step;if(i<0||i>=SERIES.length)return;si=i;show('ser')}
+function serLabel(s){const a=s.dates[0],b=s.dates[s.dates.length-1];return a===b?lab(a):lab(a)+' ~ '+lab(b)}
+function viewSer(){
+ const f=document.createDocumentFragment(),s=SERIES[si];
+ const sb=el('div','subbar');
+ const prev=el('button','nav',ARR(-1));prev.type='button';prev.setAttribute('aria-label','이전 시리즈');prev.disabled=si<=0;prev.onclick=()=>goSer(-1);
+ const next=el('button','nav',ARR(1));next.type='button';next.setAttribute('aria-label','다음 시리즈');next.disabled=si>=SERIES.length-1;next.onclick=()=>goSer(1);
+ const c=el('div','chips'),cm=+s.dates[0].slice(0,2);
+ [...new Set(SERIES.map(x=>+x.dates[0].slice(0,2)))].forEach(m=>{const b=el('button','chip',m+'월');b.type='button';b.setAttribute('aria-pressed',m===cm);
+  b.onclick=()=>{si=SERIES.findIndex(x=>+x.dates[0].slice(0,2)===m);show('ser')};c.append(b)});
+ const b=el('button','chip','추후 <small>'+SCHED.unsched.length+'</small>');b.type='button';b.setAttribute('aria-pressed','false');b.onclick=()=>show('lus');c.append(b);
+ sb.append(prev,c,next);f.append(sb);
+ requestAnimationFrame(()=>{const a=c.querySelector('[aria-pressed="true"]');if(a)c.scrollLeft=a.offsetLeft-c.clientWidth/2+a.offsetWidth/2});
+ const pin=el('div','pin');
+ const now=s.dates.includes(TODAY)?'<em>진행 중</em>':si===curSeries()&&TODAY<s.dates[0]?'<em>'+(TODAY<OPEN?'개막':'다음')+'</em>':'';
+ pin.append(el('div','sh','<b>'+serLabel(s)+'</b><span>'+s.dates.length+'연전 · '+s.games.length+'경기씩</span>'+now));
+ pin.append(el('div','days',s.dates.map(d=>'<span'+(d===TODAY?' class="td"':'')+'>'+lab(d)+'</span>').join('')));
+ const box=el('div','box');
+ s.games.forEach(g=>box.append(el('div','mg2','<span class="tm">'+emb(g[2])+g[2]+'</span><span class="vs">VS</span><span class="tm r">'+g[3]+emb(g[3])+'</span><span class="pk">'+g[1]+'</span>')));
+ pin.append(box);
+ const brk=SCHED.breaks.length&&s.dates[s.dates.length-1]<SCHED.breaks[0]&&SERIES[si+1]&&SERIES[si+1].dates[0]>SCHED.breaks[SCHED.breaks.length-1];
+ pin.append(el('p','note',(brk?'⭐ 이 시리즈가 끝나면 올스타 휴식기('+lab(SCHED.breaks[0])+'~'+lab(SCHED.breaks[SCHED.breaks.length-1])+')예요. ':'')+'오른쪽 팀이 홈 팀이에요. 시리즈 '+(si+1)+' / '+SERIES.length));
+ f.append(pin);return f;
 }
+function viewLus(){
+ const p=el('div','pin');p.append(el('div','sh','<b>추후 편성</b><span>'+SCHED.unsched.length+'경기 · 날짜 미정</span>'));
+ const box=el('div','box');[...SCHED.unsched].sort((a,b)=>TEAMS.indexOf(a[2])-TEAMS.indexOf(b[2])).forEach(g=>box.append(el('div','mg2','<span class="tm">'+emb(g[1])+g[1]+'</span><span class="vs">VS</span><span class="tm r">'+g[2]+emb(g[2])+'</span><span class="pk">'+g[0]+'</span>')));
+ p.append(box);p.append(el('p','note','팀마다 9경기씩, 시즌 중 KBO가 우천 취소 경기 등과 함께 날짜를 정해 발표해요. 오른쪽 팀이 홈 팀이에요.'));
+ const bk=el('button','more','← 시리즈별 일정으로');bk.type='button';bk.onclick=()=>show('ser');p.append(bk);return p;
+}
+function viewTeams(){
+ const p=el('div','pin');p.append(el('p','lead','팀을 누르면 그 팀의 <b>월별 달력 · 전체 목록 · 상대별</b> 일정을 볼 수 있어요.'));
+ const g=el('div','pick');TEAMS.forEach(t=>{const b=el('button',null,emb(t)+t);b.type='button';b.onclick=()=>enterTeam(t);g.append(b)});p.append(g);
+ const w=el('div','box');w.style.marginTop='12px';
+ TEAMS.forEach(t=>{const gs=SCHED.games.filter(x=>x[2]===t||x[3]===t),f0=gs.reduce((a,x)=>x[0]<a[0]?x:a,gs[0]),h=gs.filter(x=>x[3]===t).length;
+  const r=el('div','mg2','<span class="tm">'+emb(t)+t+'</span><span class="pk" style="width:auto">홈 '+h+' · 원정 '+(gs.length-h)+'</span>');r.style.cursor='pointer';r.onclick=()=>enterTeam(t);w.append(r)});
+ p.append(w);return p;
+}
+function setTabs(list){const tb=$('.tabs');tb.innerHTML=list.map(([v,l])=>'<button class="tab" role="tab" data-v="'+v+'" type="button">'+l+'</button>').join('');
+ tb.querySelectorAll('.tab').forEach(x=>x.onclick=()=>show(x.dataset.v))}
+function renderLeagueTop(){
+ document.documentElement.style.setProperty('--c','#29367c');T=null;
+ $('#ttl').innerHTML='<img class="mimg" alt="" src="'+MANDU+'" style="width:30px;height:30px">KBO <em>2027 일정</em>';
+ $('#rng').textContent='팀당 144경기';
+ $('#stat').innerHTML='<span>편성 <b>'+SCHED.games.length+'</b></span><span>추후 편성 <b>'+SCHED.unsched.length+'</b></span><span>총 <b>'+(SCHED.games.length+SCHED.unsched.length)+'</b>경기</span>';
+ const s=SERIES[curSeries()],box=$('#next');
+ if(TODAY>LAST){box.innerHTML='<span class="k">시즌</span><span class="m">편성된 경기 종료 <span>· 추후 편성 '+SCHED.unsched.length+'경기는 KBO 발표 예정</span></span>';return}
+ const live=s.dates.includes(TODAY),dd=dayDiff(s.dates[0]);
+ const op=s.games.map(g=>g[2]+'-'+g[3]).join(' · ');
+ box.innerHTML='<span class="k">'+(TODAY<OPEN?'개막':live?'진행 중':'NEXT')+'</span><span class="m">'+serLabel(s)+' <span>· '+op+'</span></span><span class="cd">'+(live?'오늘':'D-'+dd)+'</span>';
+}
+function startLeague(){renderLeagueTop();setTabs([['ser','시리즈별'],['teams','팀별 일정']]);si=curSeries();view=null;show('ser')}
+function enterTeam(t){load(t);mon=defaultMonth();sel=null;renderTop();
+ const bk=el('button','back','<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg>전체');bk.type='button';bk.onclick=()=>{startLeague();show('teams')};
+ $('#ttl').prepend(bk);
+ setTabs([['cal','월별 달력'],['list','전체 목록'],['vs','상대별']]);view=null;show('cal')}
 
 /* ---------- 운영용 게시글 본문 텍스트 ---------- */
 function noticeText(){
@@ -391,29 +470,28 @@ function opsBox(){const b=el('div','ops','<b>운영용 · 게시글 본문 텍�
 
 /* ---------- 탭 전환 ---------- */
 let view='cal';
-const VIEWS={cal:viewCal,list:viewList,vs:viewVs};
+const VIEWS={cal:viewCal,list:viewList,vs:viewVs,ser:viewSer,lus:viewLus,teams:viewTeams};
 function show(v){
  const same=v===view;view=v;
  document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.v===v));
  const keep=panel.scrollTop;
  panel.innerHTML='';panel.append(VIEWS[v]());
- $('#ftmsg').innerHTML=v==='cal'?'<b>좌우로 밀어서</b> 다음 달로 넘겨요':v==='list'?'흐린 줄은 지난 경기예요':'상대 팀별 16경기';
+ $('#ftmsg').innerHTML=v==='cal'?'<b>좌우로 밀어서</b> 다음 달로 넘겨요':v==='ser'?'<b>좌우로 밀어서</b> 다음 시리즈로 넘겨요':v==='list'?'흐린 줄은 지난 경기예요':v==='teams'?'10개 구단 · 팀당 144경기':v==='lus'?'추후 편성 45경기':'상대 팀별 16경기';
  if(!same){panel.scrollTop=0;if(v==='list'){const n=$('#nx');if(n)requestAnimationFrame(()=>{panel.scrollTop=Math.max(0,n.offsetTop-60)})}}
- else if(v!=='cal')panel.scrollTop=keep;
+ else if(v!=='cal'&&v!=='ser')panel.scrollTop=keep;
 }
-document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>show(t.dataset.v));
 /* 달력: 좌우 스와이프로 월 이동 */
 (function(){let x0=null,y0=null;
- panel.addEventListener('touchstart',e=>{if(view!=='cal')return;const t=e.touches[0];x0=t.clientX;y0=t.clientY},{passive:true});
- panel.addEventListener('touchend',e=>{if(view!=='cal'||x0==null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;
-  if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5)go(dx<0?1:-1)},{passive:true});
- document.addEventListener('keydown',e=>{if(view!=='cal')return;if(e.key==='ArrowLeft')go(-1);if(e.key==='ArrowRight')go(1)});
+ panel.addEventListener('touchstart',e=>{if(view!=='cal'&&view!=='ser')return;const t=e.touches[0];x0=t.clientX;y0=t.clientY},{passive:true});
+ panel.addEventListener('touchend',e=>{if((view!=='cal'&&view!=='ser')||x0==null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;
+  if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5)(view==='ser'?goSer:go)(dx<0?1:-1)},{passive:true});
+ document.addEventListener('keydown',e=>{if(view!=='cal'&&view!=='ser')return;const f=view==='ser'?goSer:go;if(e.key==='ArrowLeft')f(-1);if(e.key==='ArrowRight')f(1)});
 })();
 
-function start(t){load(t);mon=defaultMonth();sel=null;renderTop();$('.tabs').hidden=false;$('#next').hidden=false;show('cal')}
+function start(t){load(t);mon=defaultMonth();sel=null;renderTop();show('cal')}
 if(window.__DC_OK){
- if(T)start(T);
- else{document.documentElement.style.setProperty('--c','#29367c');$('#ttl').innerHTML='2027 KBO <em>정규시즌 일정</em>';$('#rng').textContent='팀 선택';$('#next').hidden=true;$('.tabs').hidden=true;panel.append(viewPick());$('#ftmsg').textContent='10개 구단 · 팀당 144경기'}
+ const tp=(Q.get('team')||'').toLowerCase();
+ if(T)start(T);else startLeague();
 }
 </script>
 </body>
